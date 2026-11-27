@@ -129,6 +129,30 @@ class InboundEmailParserTest extends TestCase
     }
 
     #[Test]
+    public function a_feedback_loop_spam_complaint_is_a_machine_message(): void
+    {
+        $parsed = $this->parser->parse($this->raw(
+            "From: staff@hotmail.com
+To: abuse@portify.example
+Subject: complaint about message
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=feedback-report; boundary=\"p\"",
+            "--p
+Content-Type: text/plain
+
+This is an email abuse report.
+--p
+Content-Type: message/feedback-report
+
+Feedback-Type: abuse
+Version: 1
+--p--"
+        ));
+
+        $this->assertSame(ParsedInboundEmail::REASON_DELIVERY_REPORT, $parsed->automatedReason);
+    }
+
+    #[Test]
     public function a_real_return_path_is_not_a_bounce(): void
     {
         $parsed = $this->parser->parse($this->raw(

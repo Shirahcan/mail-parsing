@@ -165,7 +165,7 @@ class InboundEmailParser
         return $raw === '<>' || $raw === '';
     }
 
-    /** RFC 3464: the formal delivery-status report body. */
+    /** RFC 3464 / RFC 5965: a formal report body (a bounce, a read receipt, a spam complaint). */
     private function isDeliveryStatusReport(MimeMessage $message): bool
     {
         $contentType = strtolower((string) $message->getHeaderValue('Content-Type'));
@@ -177,8 +177,9 @@ class InboundEmailParser
         $reportType = strtolower(trim((string) $message->getHeaderParameter('Content-Type', 'report-type')));
 
         // `delivery-status` is a bounce; `disposition-notification` is a read
-        // receipt. Both are machines, neither should reach a conversation.
-        return in_array($reportType, ['delivery-status', 'disposition-notification'], true);
+        // receipt; `feedback-report` (RFC 5965) is a mailbox provider's spam
+        // complaint. All are machines, none should reach a conversation.
+        return in_array($reportType, ['delivery-status', 'disposition-notification', 'feedback-report'], true);
     }
 
     /**
